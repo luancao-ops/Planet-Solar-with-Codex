@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Solar System Exhibit</title>
+    <style>
+      :root {
+        --bg: #030712;
+        --panel: rgba(12, 18, 32, 0.84);
+        --panel-strong: rgba(16, 24, 44, 0.96);
+        --line: rgba(167, 196, 255, 0.2);
+        --text: #edf4ff;
+        --muted: #aab8d4;
+        --accent: #ffd166;
+        --blue: #83c9ff;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        overflow: hidden;
+      }
+
+      body {
+        background:
+          radial-gradient(circle at 50% 48%, rgba(28, 44, 83, 0.64), transparent 31%),
+          radial-gradient(circle at 8% 16%, rgba(46, 115, 180, 0.2), transparent 22%),
+          radial-gradient(circle at 84% 10%, rgba(164, 87, 46, 0.13), transparent 20%),
+          #02040b;
+      }
+
+      body::before,
+      body::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      body::before {
+        background-image:
+          radial-gradient(circle, rgba(255, 255, 255, 0.95) 0 1px, transparent 1.3px),
+          radial-gradient(circle, rgba(185, 216, 255, 0.7) 0 1px, transparent 1.4px),
+          radial-gradient(circle, rgba(255, 255, 255, 0.45) 0 0.8px, transparent 1.1px);
+        background-position: 0 0, 47px 93px, 97px 31px;
+        background-size: 131px 137px, 197px 211px, 271px 257px;
+        opacity: 0.68;
+      }
+
+      body::after {
+        background:
+          linear-gradient(90deg, rgba(3, 7, 18, 0.78), transparent 18%, transparent 80%, rgba(3, 7, 18, 0.7)),
+          linear-gradient(180deg, rgba(3, 7, 18, 0.9), transparent 16%, transparent 74%, rgba(3, 7, 18, 0.86));
+      }
+
+      .app {
+        position: relative;
+        z-index: 1;
+        height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr;
+      }
+
+      header {
+        display: grid;
+        grid-template-columns: minmax(280px, 1fr) auto;
+        gap: 24px;
+        align-items: end;
+        padding: 28px clamp(18px, 4vw, 52px) 12px;
+      }
+
+      .kicker {
+        margin: 0 0 8px;
+        color: var(--accent);
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0;
+        max-width: 760px;
+        font-size: clamp(2rem, 4vw, 4.5rem);
+        line-height: 1;
+        letter-spacing: 0;
+      }
+
+      .lede {
+        margin: 14px 0 0;
+        max-width: 680px;
+        color: var(--muted);
+        font-size: clamp(0.95rem, 1.3vw, 1.08rem);
+        line-height: 1.55;
+      }
+
+      .controls {
+        width: min(390px, 36vw);
+        min-width: 292px;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        box-shadow: 0 18px 70px rgba(0, 0, 0, 0.34);
+        backdrop-filter: blur(18px);
+      }
+
+      .control-row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 16px;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+
+      label {
+        color: var(--muted);
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      output {
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+        font-weight: 800;
+      }
+
+      input[type="range"] {
+        width: 100%;
+        accent-color: var(--accent);
+      }
+
+      .hint {
+        margin: 10px 0 0;
+        color: rgba(237, 244, 255, 0.68);
+        font-size: 0.84rem;
+      }
+
+      main {
+        position: relative;
+        min-height: 0;
+      }
+
+      .system-wrap {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 8px clamp(10px, 2vw, 28px) 24px;
+      }
+
+      svg {
+        width: min(100vw, 1480px);
+        height: min(76vh, 860px);
+        max-height: calc(100vh - 190px);
+        overflow: visible;
+      }
+
+      .orbit {
+        fill: none;
+        stroke: rgba(167, 196, 255, 0.18);
+        stroke-width: 1;
+      }
+
+      .orbit-label {
+        fill: rgba(220, 233, 255, 0.4);
+        font-size: 10px;
+        letter-spacing: 0;
+        text-anchor: middle;
+      }
+
+      .planet-hit {
+        fill: transparent;
+        cursor: pointer;
+      }
+
+      .planet-group {
+        cursor: pointer;
+      }
+
+      .planet-core {
+        filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.26));
+      }
+
+      .sun {
+        filter: drop-shadow(0 0 28px rgba(255, 191, 73, 0.95)) drop-shadow(0 0 70px rgba(255, 110, 46, 0.52));
+      }
+
+      .sun-aura {
+        opacity: 0.22;
+        transform-origin: 50% 50%;
+        animation: breathe 4.8s ease-in-out infinite;
+      }
+
+      @keyframes breathe {
+        0%,
+        100% {
+          transform: scale(0.92);
+          opacity: 0.14;
+        }
+
+        50% {
+          transform: scale(1.04);
+          opacity: 0.26;
+        }
+      }
+
+      .card {
+        position: absolute;
+        right: clamp(14px, 3vw, 44px);
+        bottom: clamp(18px, 4vh, 44px);
+        width: min(420px, calc(100vw - 28px));
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel-strong);
+        box-shadow: 0 22px 90px rgba(0, 0, 0, 0.55);
+        backdrop-filter: blur(20px);
+        transform: translateY(14px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+
+      .card.is-open {
+        opacity: 1;
+        transform: translateY(0);
+        pointer-events: auto;
+      }
+
+      .card-header {
+        display: flex;
+        align-items: start;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 18px 18px 8px;
+      }
+
+      .card h2 {
+        margin: 0;
+        font-size: 1.6rem;
+        letter-spacing: 0;
+      }
+
+      .card .subtitle {
+        margin: 4px 0 0;
+        color: var(--muted);
+      }
+
+      .close {
+        width: 34px;
+        height: 34px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--text);
+        cursor: pointer;
+        font-size: 1.1rem;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        padding: 12px 18px 18px;
+      }
+
+      .stat {
+        min-height: 76px;
+        padding: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.045);
+      }
+
+      .stat span {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--muted);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .stat strong {
+        color: var(--text);
+        font-size: 1rem;
+        line-height: 1.2;
+      }
+
+      .caption {
+        position: absolute;
+        left: clamp(18px, 4vw, 52px);
+        bottom: clamp(18px, 4vh, 44px);
+        max-width: min(520px, calc(100vw - 36px));
+        color: rgba(220, 233, 255, 0.68);
+        font-size: 0.9rem;
+        line-height: 1.5;
+      }
+
+      .caption strong {
+        color: var(--text);
+      }
+
+      @media (max-width: 820px) {
+        body {
+          overflow: auto;
+        }
+
+        .app {
+          min-height: 100vh;
+          height: auto;
+        }
+
+        header {
+          grid-template-columns: 1fr;
+          padding-bottom: 4px;
+        }
+
+        .controls {
+          width: 100%;
+          min-width: 0;
+        }
+
+        main {
+          min-height: 720px;
+        }
+
+        svg {
+          height: 620px;
+          max-height: none;
+        }
+
+        .caption {
+          position: relative;
+          left: auto;
+          bottom: auto;
+          margin: 0 18px 220px;
+        }
+
+        .card {
+          position: fixed;
+          right: 14px;
+          bottom: 14px;
+        }
+
+        .stats {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header>
+        <div>
+          <p class="kicker">Museum of orbital motion</p>
+          <h1>Solar System Exhibit</h1>
+          <p class="lede">
+            Eight planets orbit the Sun at scaled relative speeds. The distances are compressed
+            for the gallery view, while each planet keeps real-world facts close at hand.
+          </p>
+        </div>
+        <section class="controls" aria-label="Time controls">
+          <div class="control-row">
+            <label for="speed">Time multiplier</label>
+            <output id="speed-output" for="speed">10.0x</output>
+          </div>
+          <input id="speed" type="range" min="-1" max="2" step="0.001" value="1" />
+          <p class="hint">Slide from 0.1x to 100x. Click a planet to open its real stats.</p>
+        </section>
+      </header>
+
+      <main>
+        <div class="system-wrap">
+          <svg id="system" viewBox="-760 -430 1520 860" role="img" aria-labelledby="title desc">
+            <title id="title">Animated solar system</title>
+            <desc id="desc">
+              A dark starfield exhibit showing Mercury, Venus, Earth, Mars, Jupiter, Saturn,
+              Uranus, and Neptune orbiting the Sun.
+            </desc>
+            <defs>
+              <radialGradient id="sunGradient">
+                <stop offset="0%" stop-color="#fff9bf" />
+                <stop offset="38%" stop-color="#ffd166" />
+                <stop offset="72%" stop-color="#ff8a3d" />
+                <stop offset="100%" stop-color="#db3a1b" />
+              </radialGradient>
+              <radialGradient id="mercuryGradient">
+                <stop offset="0%" stop-color="#f3eee2" />
+                <stop offset="100%" stop-color="#7d756b" />
+              </radialGradient>
+              <radialGradient id="venusGradient">
+                <stop offset="0%" stop-color="#fff3bc" />
+                <stop offset="100%" stop-color="#d08a33" />
+              </radialGradient>
+              <radialGradient id="earthGradient">
+                <stop offset="0%" stop-color="#b9f2ff" />
+                <stop offset="48%" stop-color="#2b8ddb" />
+                <stop offset="100%" stop-color="#0f4a8a" />
+              </radialGradient>
+              <radialGradient id="marsGradient">
+                <stop offset="0%" stop-color="#ffc09a" />
+                <stop offset="100%" stop-color="#b54125" />
+              </radialGradient>
+              <radialGradient id="jupiterGradient">
+                <stop offset="0%" stop-color="#fff2d2" />
+                <stop offset="52%" stop-color="#c99665" />
+                <stop offset="100%" stop-color="#8a5737" />
+              </radialGradient>
+              <radialGradient id="saturnGradient">
+                <stop offset="0%" stop-color="#fff7cb" />
+                <stop offset="100%" stop-color="#b99354" />
+              </radialGradient>
+              <radialGradient id="uranusGradient">
+                <stop offset="0%" stop-color="#dcffff" />
+                <stop offset="100%" stop-color="#58bfd0" />
+              </radialGradient>
+              <radialGradient id="neptuneGradient">
+                <stop offset="0%" stop-color="#c8d7ff" />
+                <stop offset="100%" stop-color="#3159d4" />
+              </radialGradient>
+            </defs>
+            <g id="orbits"></g>
+            <g id="planets"></g>
+            <g class="sun">
+              <circle class="sun-aura" r="78" fill="url(#sunGradient)" />
+              <circle r="44" fill="url(#sunGradient)" />
+              <circle r="19" fill="#fff6b0" opacity="0.72" />
+            </g>
+          </svg>
+        </div>
+
+        <p class="caption">
+          <strong>Scaled reality:</strong> orbital periods use real relative proportions; orbit
+          radii and planet sizes are compressed so the whole system can fit in one exhibit view.
+        </p>
+
+        <aside class="card" id="planet-card" aria-live="polite" aria-label="Planet stats">
+          <div class="card-header">
+            <div>
+              <h2 id="card-title">Earth</h2>
+              <p class="subtitle" id="card-subtitle">Our home world</p>
+            </div>
+            <button class="close" id="close-card" type="button" aria-label="Close planet stats">
+              x
+            </button>
+          </div>
+          <div class="stats">
+            <div class="stat">
+              <span>Distance from Sun</span>
+              <strong id="card-distance">149.6 million km</strong>
+            </div>
+            <div class="stat">
+              <span>Mass</span>
+              <strong id="card-mass">5.972 x 10^24 kg</strong>
+            </div>
+            <div class="stat">
+              <span>Day length</span>
+              <strong id="card-day">23.9 hours</strong>
+            </div>
+            <div class="stat">
+              <span>Moons</span>
+              <strong id="card-moons">1</strong>
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <script>
+      const planets = [
+        {
+          name: "Mercury",
+          subtitle: "Fastest planet, closest to the Sun",
+          distance: "57.9 million km",
+          mass: "3.301 x 10^23 kg",
+          day: "1,407.6 hours",
+          moons: "0",
+          radius: 82,
+          size: 5,
+          period: 0.240846,
+          gradient: "mercuryGradient",
+          angle: 0.4,
+        },
+        {
+          name: "Venus",
+          subtitle: "A bright world with a runaway greenhouse",
+          distance: "108.2 million km",
+          mass: "4.867 x 10^24 kg",
+          day: "5,832.5 hours",
+          moons: "0",
+          radius: 122,
+          size: 8,
+          period: 0.615,
+          gradient: "venusGradient",
+          angle: 2.2,
+        },
+        {
+          name: "Earth",
+          subtitle: "The ocean planet",
+          distance: "149.6 million km",
+          mass: "5.972 x 10^24 kg",
+          day: "23.9 hours",
+          moons: "1",
+          radius: 168,
+          size: 9,
+          period: 1,
+          gradient: "earthGradient",
+          angle: 4.4,
+        },
+        {
+          name: "Mars",
+          subtitle: "The red planet",
+          distance: "227.9 million km",
+          mass: "6.417 x 10^23 kg",
+          day: "24.6 hours",
+          moons: "2",
+          radius: 218,
+          size: 7,
+          period: 1.881,
+          gradient: "marsGradient",
+          angle: 5.5,
+        },
+        {
+          name: "Jupiter",
+          subtitle: "Gas giant and storm world",
+          distance: "778.6 million km",
+          mass: "1.898 x 10^27 kg",
+          day: "9.9 hours",
+          moons: "95",
+          radius: 306,
+          size: 22,
+          period: 11.86,
+          gradient: "jupiterGradient",
+          angle: 1.3,
+        },
+        {
+          name: "Saturn",
+          subtitle: "Ringed giant",
+          distance: "1.43 billion km",
+          mass: "5.683 x 10^26 kg",
+          day: "10.7 hours",
+          moons: "146",
+          radius: 402,
+          size: 19,
+          period: 29.46,
+          gradient: "saturnGradient",
+          angle: 3.2,
+          rings: true,
+        },
+        {
+          name: "Uranus",
+          subtitle: "Ice giant tilted on its side",
+          distance: "2.87 billion km",
+          mass: "8.681 x 10^25 kg",
+          day: "17.2 hours",
+          moons: "28",
+          radius: 500,
+          size: 14,
+          period: 84.01,
+          gradient: "uranusGradient",
+          angle: 0.9,
+        },
+        {
+          name: "Neptune",
+          subtitle: "Distant blue ice giant",
+          distance: "4.50 billion km",
+          mass: "1.024 x 10^26 kg",
+          day: "16.1 hours",
+          moons: "16",
+          radius: 610,
+          size: 14,
+          period: 164.8,
+          gradient: "neptuneGradient",
+          angle: 2.8,
+        },
+      ];
+
+      const orbits = document.querySelector("#orbits");
+      const planetLayer = document.querySelector("#planets");
+      const speedSlider = document.querySelector("#speed");
+      const speedOutput = document.querySelector("#speed-output");
+      const card = document.querySelector("#planet-card");
+      const closeCard = document.querySelector("#close-card");
+      const cardFields = {
+        title: document.querySelector("#card-title"),
+        subtitle: document.querySelector("#card-subtitle"),
+        distance: document.querySelector("#card-distance"),
+        mass: document.querySelector("#card-mass"),
+        day: document.querySelector("#card-day"),
+        moons: document.querySelector("#card-moons"),
+      };
+
+      let speed = 10;
+      let lastTime = performance.now();
+
+      function speedFromSlider(value) {
+        return 10 ** Number(value);
+      }
+
+      function formatSpeed(value) {
+        if (value < 1) return `${value.toFixed(1)}x`;
+        if (value < 10) return `${value.toFixed(1)}x`;
+        return `${Math.round(value)}x`;
+      }
+
+      function updateSpeed() {
+        speed = speedFromSlider(speedSlider.value);
+        speedOutput.textContent = formatSpeed(speed);
+      }
+
+      function createOrbit(planet) {
+        const orbit = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        orbit.setAttribute("class", "orbit");
+        orbit.setAttribute("r", planet.radius);
+        orbits.append(orbit);
+
+        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        label.setAttribute("class", "orbit-label");
+        label.setAttribute("x", 0);
+        label.setAttribute("y", -planet.radius - 7);
+        label.textContent = planet.name;
+        orbits.append(label);
+      }
+
+      function createPlanet(planet) {
+        const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        group.setAttribute("class", "planet-group");
+        group.setAttribute("tabindex", "0");
+        group.setAttribute("role", "button");
+        group.setAttribute("aria-label", `Show ${planet.name} stats`);
+
+        if (planet.rings) {
+          const ring = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+          ring.setAttribute("rx", planet.size * 1.8);
+          ring.setAttribute("ry", planet.size * 0.52);
+          ring.setAttribute("fill", "none");
+          ring.setAttribute("stroke", "rgba(255, 230, 168, 0.72)");
+          ring.setAttribute("stroke-width", "3");
+          ring.setAttribute("transform", "rotate(-15)");
+          group.append(ring);
+        }
+
+        const body = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        body.setAttribute("class", "planet-core");
+        body.setAttribute("r", planet.size);
+        body.setAttribute("fill", `url(#${planet.gradient})`);
+        group.append(body);
+
+        if (planet.name === "Earth") {
+          const land = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          land.setAttribute("d", "M-5,-1 C-1,-8 7,-4 5,2 C2,7 -7,6 -5,-1 Z");
+          land.setAttribute("fill", "#69c16d");
+          land.setAttribute("opacity", "0.86");
+          group.append(land);
+        }
+
+        if (planet.name === "Jupiter") {
+          const stripe = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          stripe.setAttribute("x", -20);
+          stripe.setAttribute("y", -4);
+          stripe.setAttribute("width", 40);
+          stripe.setAttribute("height", 6);
+          stripe.setAttribute("fill", "rgba(120, 61, 33, 0.5)");
+          group.append(stripe);
+        }
+
+        const hit = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        hit.setAttribute("class", "planet-hit");
+        hit.setAttribute("r", Math.max(18, planet.size + 9));
+        group.append(hit);
+
+        planet.node = group;
+        planetLayer.append(group);
+
+        group.addEventListener("click", () => showCard(planet));
+        group.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            showCard(planet);
+          }
+        });
+      }
+
+      function showCard(planet) {
+        cardFields.title.textContent = planet.name;
+        cardFields.subtitle.textContent = planet.subtitle;
+        cardFields.distance.textContent = planet.distance;
+        cardFields.mass.textContent = planet.mass;
+        cardFields.day.textContent = planet.day;
+        cardFields.moons.textContent = planet.moons;
+        card.classList.add("is-open");
+      }
+
+      function animate(now) {
+        const elapsed = Math.min((now - lastTime) / 1000, 0.08);
+        lastTime = now;
+
+        planets.forEach((planet) => {
+          planet.angle += (elapsed * speed * Math.PI * 2) / planet.period / 120;
+          const x = Math.cos(planet.angle) * planet.radius;
+          const y = Math.sin(planet.angle) * planet.radius * 0.56;
+          planet.node.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)})`);
+        });
+
+        requestAnimationFrame(animate);
+      }
+
+      planets.forEach((planet) => {
+        createOrbit(planet);
+        createPlanet(planet);
+      });
+
+      speedSlider.addEventListener("input", updateSpeed);
+      closeCard.addEventListener("click", () => card.classList.remove("is-open"));
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") card.classList.remove("is-open");
+      });
+
+      updateSpeed();
+      showCard(planets[2]);
+      requestAnimationFrame(animate);
+    </script>
+  </body>
+</html>

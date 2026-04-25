@@ -1,0 +1,41 @@
+{
+  "name": "clickup",
+  "version": "0.1.0",
+  "description": "Connect Codex to ClickUp with a personal API key and browse or manage tasks through MCP tools.",
+  "author": {
+    "name": "Luan Cao",
+    "email": "your-email@example.com",
+    "url": "https://clickup.com/api"
+  },
+  "homepage": "https://developer.clickup.com/docs/get-started",
+  "repository": "https://developer.clickup.com/",
+  "license": "UNLICENSED",
+  "keywords": [
+    "clickup",
+    "productivity",
+    "tasks",
+    "mcp"
+  ],
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "ClickUp",
+    "shortDescription": "Use ClickUp from Codex with your personal API token.",
+    "longDescription": "This plugin starts a local MCP server that talks to the ClickUp API using the CLICKUP_API_KEY environment variable. It can list workspaces, spaces, folders, lists, and tasks, and it can create or update tasks.",
+    "developerName": "Luan Cao",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write",
+      "Interactive"
+    ],
+    "websiteURL": "https://developer.clickup.com/",
+    "privacyPolicyURL": "https://clickup.com/privacy",
+    "termsOfServiceURL": "https://clickup.com/terms",
+    "defaultPrompt": [
+      "Show my ClickUp workspaces and spaces.",
+      "Find tasks in a ClickUp list.",
+      "Create a ClickUp task from my notes."
+    ],
+    "brandColor": "#7B68EE"
+  }
+}
